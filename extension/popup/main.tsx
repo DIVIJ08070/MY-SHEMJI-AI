@@ -1,11 +1,9 @@
 import { render } from 'preact';
+import { Popup } from './Popup';
+import './popup.css';
 
-// Popup Preact bootstrap. Foundation stub (T2): the full popup — global/per-site toggles,
-// character gallery, settings, editable quota meter, restore-all, privacy switch, and
-// proxy-status — lands in T9.
-function App() {
-  return <main style={{ padding: 16, font: '14px system-ui, sans-serif' }}>Momo — popup coming soon.</main>;
-}
-
+// Popup Preact bootstrap (T9). The full popup — global/per-site toggles, character gallery,
+// settings, editable quota meter, restore-all, privacy switch, and proxy-status — lives in
+// Popup.tsx; controls persist via the T5 §5 messages (api.ts).
 const root = document.getElementById('app');
-if (root) render(<App />, root);
+if (root) render(<Popup />, root);

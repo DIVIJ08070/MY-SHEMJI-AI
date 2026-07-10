@@ -1,0 +1,757 @@
+/* Momo popup styles (T9) — implements DESIGN_SPEC §1 tokens + §5 component states.
+ * The popup is our own extension page (not injected), so `rem` is safe (§1.0), but we
+ * keep px for parity with the injected UI. Theme follows the OS (§1.1) with a
+ * `.reduced-motion` root override that mirrors the settings toggle (§8).
+ */
+
+/* ── Design tokens: LIGHT (default) ─────────────────────────────────────── */
+:root {
+  --momo-bg: #f6f7f9;
+  --momo-surface: #ffffff;
+  --momo-surface-sunken: #f1f3f6;
+  --momo-surface-raised: #ffffff;
+  --momo-border: #e4e7ec;
+  --momo-border-strong: #cdd2db;
+  --momo-text: #1f2430;
+  --momo-text-secondary: #5a6172;
+  --momo-text-tertiary: #8a91a0;
+  --momo-text-on-accent: #ffffff;
+
+  --momo-primary: #c7431f;
+  --momo-primary-hover: #b03a19;
+  --momo-primary-active: #9e3316;
+  --momo-accent: #e85833;
+  --momo-accent-weak: #ffe1d4;
+  --momo-accent-weak-2: #fff3ee;
+
+  --momo-success: #157f4c;
+  --momo-success-weak: #e6f6ee;
+  --momo-warning: #8a5300;
+  --momo-warning-fill: #e7a130;
+  --momo-warning-weak: #fbf0da;
+  --momo-danger: #b7281f;
+  --momo-danger-weak: #fce7e6;
+
+  --momo-focus: #2563eb;
+  --momo-scrim: rgba(16, 20, 30, 0.45);
+
+  /* spacing (4px grid) */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+
+  /* radii */
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 14px;
+  --r-xl: 18px;
+  --r-pill: 999px;
+
+  /* elevation */
+  --shadow-sm: 0 1px 2px rgba(16, 20, 30, 0.08), 0 1px 1px rgba(16, 20, 30, 0.04);
+  --shadow-md: 0 4px 12px rgba(16, 20, 30, 0.12), 0 2px 4px rgba(16, 20, 30, 0.08);
+  --shadow-lg: 0 12px 32px rgba(16, 20, 30, 0.18), 0 4px 8px rgba(16, 20, 30, 0.1);
+  --card-hairline: transparent;
+
+  /* motion */
+  --dur-fast: 120ms;
+  --dur-base: 180ms;
+  --dur-enter: 220ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  --momo-font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial,
+    'Apple Color Emoji', 'Segoe UI Emoji', sans-serif;
+  --momo-font-mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
+}
+
+/* ── Design tokens: DARK ─────────────────────────────────────────────────── */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --momo-bg: #14161d;
+    --momo-surface: #1b1e27;
+    --momo-surface-sunken: #232733;
+    --momo-surface-raised: #232733;
+    --momo-border: #2e323e;
+    --momo-border-strong: #3c4150;
+    --momo-text: #eef0f4;
+    --momo-text-secondary: #aeb4c2;
+    --momo-text-tertiary: #7e8697;
+    --momo-text-on-accent: #ffffff;
+
+    --momo-primary: #c7431f;
+    --momo-primary-hover: #be3e1c;
+    --momo-primary-active: #b03a19;
+    --momo-accent: #fb9b74;
+    --momo-accent-weak: #3a2419;
+    --momo-accent-weak-2: #241812;
+
+    --momo-success: #4ed08a;
+    --momo-success-weak: #172c22;
+    --momo-warning: #f0b24a;
+    --momo-warning-fill: #e7a130;
+    --momo-warning-weak: #2c2413;
+    --momo-danger: #ff6b62;
+    --momo-danger-weak: #2e1917;
+
+    --momo-focus: #7aa2ff;
+    --momo-scrim: rgba(6, 8, 12, 0.6);
+
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4), 0 1px 1px rgba(0, 0, 0, 0.3);
+    --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.5), 0 2px 4px rgba(0, 0, 0, 0.35);
+    --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.55), 0 4px 8px rgba(0, 0, 0, 0.4);
+    /* Dark shadows read weakly → every elevated surface adds a 1px light hairline (§1.5). */
+    --card-hairline: rgba(255, 255, 255, 0.06);
+  }
+}
+
+/* ── Reset + shell ───────────────────────────────────────────────────────── */
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+body {
+  width: 360px;
+  min-height: 200px;
+  max-height: 600px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  background: var(--momo-bg);
+  color: var(--momo-text);
+  font-family: var(--momo-font-sans);
+  font-size: 14px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+#app {
+  width: 360px;
+}
+
+/* Type scale (§1.2) */
+.t-display {
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 700;
+}
+.t-title {
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 600;
+}
+.t-body {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 400;
+}
+.t-body-strong {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+}
+.t-label {
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+}
+.t-caption {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+}
+.t-micro {
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.t-mono {
+  font-family: var(--momo-font-mono);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 400;
+}
+.muted {
+  color: var(--momo-text-secondary);
+}
+.tertiary {
+  color: var(--momo-text-tertiary);
+}
+
+/* ── Shared focus-visible ring (§7.2) ────────────────────────────────────── */
+:where(button, [role='button'], a, input, [role='switch'], [role='radio'], [tabindex]):focus-visible {
+  outline: 2px solid var(--momo-focus);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--momo-focus) 35%, transparent);
+  border-radius: inherit;
+}
+
+/* ── Layout: header + column (§3.3) ──────────────────────────────────────── */
+.momo-header {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--momo-surface);
+  border-bottom: 1px solid var(--momo-border);
+}
+.momo-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+.momo-brand img {
+  width: 24px;
+  height: 24px;
+  image-rendering: -webkit-optimize-contrast;
+}
+.momo-brand .ver {
+  margin-left: 2px;
+}
+.momo-header .spacer {
+  flex: 1 1 auto;
+}
+
+.momo-column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-4);
+}
+
+/* Cards */
+.card {
+  background: var(--momo-surface);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--card-hairline);
+  padding: var(--sp-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+.card-header {
+  color: var(--momo-text-tertiary);
+  text-transform: uppercase;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+.row.between {
+  justify-content: space-between;
+}
+.row .grow {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  min-width: 0;
+}
+.divider {
+  height: 1px;
+  background: var(--momo-border);
+  margin: 0;
+  border: 0;
+}
+.truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Global-off dim (§5.13 popup states) */
+.dimmed {
+  opacity: 0.6;
+}
+.dimmed-note {
+  color: var(--momo-warning);
+}
+
+/* ── Toggle switch (§5.2) ────────────────────────────────────────────────── */
+.momo-switch {
+  flex: 0 0 auto;
+  width: 44px;
+  height: 24px;
+  min-width: 44px;
+  border-radius: var(--r-pill);
+  background: var(--momo-border-strong);
+  position: relative;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  transition: background var(--dur-base) var(--ease-out);
+}
+.momo-switch[aria-checked='true'] {
+  background: var(--momo-primary);
+}
+.momo-switch::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: var(--shadow-sm);
+  transition: transform var(--dur-base) var(--ease-out);
+}
+.momo-switch[aria-checked='true']::after {
+  transform: translateX(20px);
+}
+.momo-switch:disabled,
+.momo-switch[aria-disabled='true'] {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.switch-state {
+  min-width: 26px;
+  text-align: right;
+  color: var(--momo-text-secondary);
+}
+
+/* ── Segmented control (§5.3) ────────────────────────────────────────────── */
+.seg {
+  display: flex;
+  gap: 0;
+  padding: 2px;
+  background: var(--momo-surface-sunken);
+  border-radius: var(--r-pill);
+  min-height: 36px;
+}
+.seg-btn {
+  flex: 1 1 0;
+  min-height: 32px;
+  border: 0;
+  background: transparent;
+  color: var(--momo-text-secondary);
+  border-radius: var(--r-pill);
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  padding: 0 var(--sp-2);
+  transition:
+    background var(--dur-base) var(--ease-out),
+    color var(--dur-base) var(--ease-out);
+}
+.seg-btn:hover:not([aria-checked='true']) {
+  background: var(--momo-surface);
+}
+.seg-btn[aria-checked='true'] {
+  background: var(--momo-primary);
+  color: var(--momo-text-on-accent);
+  box-shadow: var(--shadow-sm);
+}
+.seg-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.seg-field > .lbl {
+  color: var(--momo-text);
+}
+
+/* ── Buttons (§5.1) ──────────────────────────────────────────────────────── */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  min-height: 40px;
+  padding: 0 var(--sp-4);
+  border-radius: var(--r-md);
+  border: 1px solid transparent;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+.btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+.btn:disabled {
+  cursor: not-allowed;
+}
+.btn.full {
+  width: 100%;
+}
+.btn-primary {
+  background: var(--momo-primary);
+  color: var(--momo-text-on-accent);
+}
+.btn-primary:hover:not(:disabled) {
+  background: var(--momo-primary-hover);
+}
+.btn-primary:active:not(:disabled) {
+  background: var(--momo-primary-active);
+}
+.btn-primary:disabled {
+  background: var(--momo-border-strong);
+  color: var(--momo-text-tertiary);
+}
+.btn-secondary {
+  background: var(--momo-surface);
+  border-color: var(--momo-border-strong);
+  color: var(--momo-text);
+}
+.btn-secondary:hover:not(:disabled) {
+  background: var(--momo-surface-sunken);
+}
+.btn-secondary:disabled {
+  color: var(--momo-text-tertiary);
+  border-color: var(--momo-border);
+}
+.btn-ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--momo-primary);
+  min-height: 32px;
+  padding: 0 var(--sp-2);
+  font-size: 13px;
+  font-weight: 600;
+}
+@media (prefers-color-scheme: dark) {
+  .btn-ghost {
+    color: var(--momo-accent);
+  }
+}
+.btn-ghost:hover:not(:disabled) {
+  background: var(--momo-accent-weak-2);
+  text-decoration: underline;
+}
+.btn-ghost:disabled {
+  color: var(--momo-text-tertiary);
+}
+
+/* Icon button (§5.1) */
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--momo-border-strong);
+  background: var(--momo-surface);
+  color: var(--momo-text-secondary);
+  cursor: pointer;
+  transition:
+    background var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+.icon-btn:hover:not(:disabled) {
+  background: var(--momo-surface-sunken);
+  color: var(--momo-text);
+}
+.icon-btn:active:not(:disabled) {
+  transform: scale(0.96);
+}
+.icon-btn:disabled {
+  color: var(--momo-text-tertiary);
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+/* Spinner (loading buttons + proxy test) */
+.spinner {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  animation: momo-spin 0.7s linear infinite;
+}
+@keyframes momo-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ── Status dot (§5.13.1 / §5.13.7) ──────────────────────────────────────── */
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  color: var(--momo-text-secondary);
+}
+.status .dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex: 0 0 auto;
+}
+.status.connected .dot {
+  background: var(--momo-success);
+}
+.status.no-ai .dot {
+  background: var(--momo-warning-fill);
+}
+.status.offline .dot {
+  background: var(--momo-danger);
+}
+.status.checking .dot {
+  background: var(--momo-text-tertiary);
+  animation: momo-pulse 1s ease-in-out infinite;
+}
+.status.connected {
+  color: var(--momo-success);
+}
+.status.no-ai {
+  color: var(--momo-warning);
+}
+.status.offline {
+  color: var(--momo-danger);
+}
+@media (prefers-color-scheme: dark) {
+  .status.no-ai {
+    color: var(--momo-warning);
+  }
+}
+@keyframes momo-pulse {
+  0%,
+  100% {
+    opacity: 0.4;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+.status svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* ── Quota meter (§5.11 / §5.13.3) ───────────────────────────────────────── */
+.meter-track {
+  height: 8px;
+  border-radius: var(--r-pill);
+  background: var(--momo-surface-sunken);
+  overflow: hidden;
+}
+.meter-fill {
+  height: 100%;
+  border-radius: var(--r-pill);
+  transition: width var(--dur-base) var(--ease-out);
+}
+.meter-fill.ok {
+  background: var(--momo-success);
+}
+.meter-fill.low {
+  background: var(--momo-warning-fill);
+}
+.meter-fill.zero {
+  background: var(--momo-danger);
+}
+
+/* Stepper (editable daily limit) */
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.stepper input {
+  width: 56px;
+  height: 32px;
+  text-align: center;
+  border-radius: var(--r-md);
+  border: 1px solid var(--momo-border-strong);
+  background: var(--momo-surface);
+  color: var(--momo-text);
+  font-family: var(--momo-font-mono);
+  font-size: 14px;
+  font-weight: 600;
+}
+.stepper input:disabled {
+  color: var(--momo-text-tertiary);
+}
+
+/* Privacy inset (§5.13.2) */
+.privacy-on {
+  background: var(--momo-warning-weak);
+  border-radius: var(--r-md);
+  padding: var(--sp-3);
+  margin: calc(-1 * var(--sp-1));
+}
+.icon-lead {
+  flex: 0 0 auto;
+  color: var(--momo-text-secondary);
+  display: inline-flex;
+}
+.icon-lead svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* ── Character gallery (§5.13.4) ─────────────────────────────────────────── */
+.gallery {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-3);
+}
+.char-card {
+  position: relative;
+  width: 96px;
+  height: 120px;
+  border-radius: var(--r-md);
+  border: 2px solid var(--momo-border);
+  background: var(--momo-surface-sunken);
+  cursor: pointer;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  overflow: hidden;
+  transition:
+    border-color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out);
+}
+.char-card:hover {
+  box-shadow: var(--shadow-lg);
+}
+.char-card[aria-checked='true'] {
+  border-color: var(--momo-primary);
+}
+.char-card .preview {
+  width: 96px;
+  height: 96px;
+  object-fit: contain;
+  display: block;
+  image-rendering: -webkit-optimize-contrast;
+}
+.char-card .cname {
+  width: 100%;
+  text-align: center;
+  padding: 2px 4px;
+  color: var(--momo-text);
+}
+.char-card .check {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--momo-primary);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.char-card .check svg {
+  width: 12px;
+  height: 12px;
+}
+
+/* ── Removal rows (§5.13.6) ──────────────────────────────────────────────── */
+.removal-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+.removal-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-1) 0;
+}
+.removal-row .sel {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: var(--momo-text-secondary);
+}
+.empty-note {
+  color: var(--momo-text-secondary);
+}
+
+/* ── Footer (§5.13.8) ────────────────────────────────────────────────────── */
+.momo-footer {
+  padding: var(--sp-4);
+  padding-top: 0;
+  color: var(--momo-text-tertiary);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+.momo-footer a {
+  color: var(--momo-text-secondary);
+}
+
+/* ── Skeleton loading (§5.13 states) ─────────────────────────────────────── */
+.skel {
+  background: var(--momo-surface-sunken);
+  border-radius: var(--r-sm);
+  position: relative;
+  overflow: hidden;
+}
+.skel::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--momo-surface) 60%, transparent),
+    transparent
+  );
+  transform: translateX(-100%);
+  animation: momo-shimmer 1.2s infinite;
+}
+.skel-line {
+  height: 12px;
+  margin: 6px 0;
+}
+@keyframes momo-shimmer {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+/* Inline error / retry */
+.inline-error {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-3);
+  background: var(--momo-danger-weak);
+  color: var(--momo-danger);
+  border-radius: var(--r-md);
+}
+
+/* ── Reduced motion (§8): opacity-only, no shimmer/pulse/spin flourish ────── */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+.reduced-motion *,
+.reduced-motion *::before,
+.reduced-motion *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+}
