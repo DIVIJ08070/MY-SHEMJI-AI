@@ -18,18 +18,46 @@ import {
   STORAGE_KEYS,
   SettingsSchema,
   SitesMapSchema,
+  RemovalsMapSchema,
   DEFAULT_SETTINGS,
   type Settings,
   type SitesMap,
+  type RemovalRule,
 } from '@shared/storage';
 import { SIZE_SCALE } from '@shared/constants';
+import { SwPushSchema, type CsRequest, type SwResponse } from '@shared/messages';
 import { loadCharacter, type LoadedCharacter } from './sprites/loader';
 import { OverlayHost } from './overlay-host';
 import { TrackingManager } from './engine/tracking';
 import { Mascot } from './engine/mascot';
 import { EngineLoop } from './engine/loop';
+import { ElementPicker } from './picker/picker';
+import { RestoreTray } from './throw/restore-tray';
+import { ThrowController, type RemovalPersistence } from './throw/throw';
 
 const MAX_ENGINE_ERRORS = 6;
+
+// ── Shared content-script context (T7↔T8 seam) ─────────────────────────────
+// A tiny live registry of the mounted overlay + engine handles plus the picker & throw
+// controllers, so sibling feature modules (T8's AI UI) can hook in WITHOUT editing the engine
+// wiring: subscribe to `momoContext.picker.onSelect(...)` to start an analyze, and call
+// `momoContext.throwController.throwElement(el)` for a verdict-driven throw. Populated on mount(),
+// cleared on teardown(). Import it from `extension/content/index.ts`.
+export interface MomoContentContext {
+  overlay: OverlayHost | null;
+  /** The AI "lead" mascot (handles chat/analyze); `null` when unmounted. */
+  lead: Mascot | null;
+  picker: ElementPicker | null;
+  throwController: ThrowController | null;
+  origin: string;
+}
+export const momoContext: MomoContentContext = {
+  overlay: null,
+  lead: null,
+  picker: null,
+  throwController: null,
+  origin: location.origin,
+};
 
 async function readSettings(): Promise<Settings> {
   try {
@@ -59,6 +87,20 @@ function isEnabled(settings: Settings, sites: SitesMap, origin: string): boolean
   return settings.globalEnabled;
 }
 
+/** The popup's restore-all ping (T9; not part of the §5 message union). */
+function isRestoreAll(msg: unknown): boolean {
+  return typeof msg === 'object' && msg !== null && (msg as { type?: unknown }).type === 'MOMO_RESTORE_ALL';
+}
+
+/** One-shot request to the service worker (settings/removals live in the SW — SPEC §4/§5). */
+async function sendToSw(req: CsRequest): Promise<SwResponse | null> {
+  try {
+    return (await chrome.runtime.sendMessage(req)) as SwResponse;
+  } catch {
+    return null; // SW asleep/unavailable — caller degrades gracefully
+  }
+}
+
 /** Resolve reduced-motion / calm mode (settings override, else the OS preference). */
 function resolveReducedMotion(settings: Settings): boolean {
   if (settings.reducedMotion === 'on') return true;
@@ -72,6 +114,9 @@ class MomoController {
   private loop: EngineLoop | null = null;
   private tracking: TrackingManager | null = null;
   private mascots: Mascot[] = [];
+  private picker: ElementPicker | null = null;
+  private tray: RestoreTray | null = null;
+  private throwController: ThrowController | null = null;
   private settings: Settings = DEFAULT_SETTINGS;
   private mounted = false;
   private loadedCharacterId = '';
@@ -80,10 +125,14 @@ class MomoController {
   private disposed = false;
   private reducedMq: MediaQueryList | null = null;
 
+  private readonly origin = location.origin;
+
   async init(): Promise<void> {
     this.settings = await readSettings();
     const sites = await readSites();
     chrome.storage.onChanged.addListener(this.onStorageChanged);
+    // Pushed events from the SW (PICKER_ACTIVATE from context-menu / shortcut / popup — SPEC §9).
+    chrome.runtime.onMessage.addListener(this.onRuntimeMessage);
 
     // React to OS reduced-motion changes while the setting is "auto".
     this.reducedMq = window.matchMedia?.('(prefers-reduced-motion: reduce)') ?? null;
@@ -91,6 +140,17 @@ class MomoController {
 
     if (isEnabled(this.settings, sites, location.origin)) await this.mount();
   }
+
+  /** The AI "lead" mascot (handles chat/analyze/throw); others just roam (FR-A6). */
+  private leadMascot(): Mascot | null {
+    return this.mascots.find((m) => m.lead) ?? this.mascots[0] ?? null;
+  }
+
+  /** Persistent per-site removal storage, backed by T5's REMOVAL_* messages. */
+  private readonly persistence: RemovalPersistence = {
+    pin: (selector) => void sendToSw({ type: 'REMOVAL_ADD', origin: this.origin, selector }),
+    unpin: (selector) => void sendToSw({ type: 'REMOVAL_REMOVE', origin: this.origin, selector }),
+  };
 
   private async mount(): Promise<void> {
     if (this.mounted || this.disposed) return;
@@ -129,13 +189,63 @@ class MomoController {
     this.loop.onError = this.onEngineError;
     this.loop.start();
 
+    // ── Picker + throw + restore tray (T7) ──────────────────────────────────
+    this.tray = new RestoreTray(this.overlay.layer, this.overlay.shadowRoot, {
+      onRestore: (id) => this.throwController?.restore(id),
+      onRestoreAll: () => this.throwController?.restoreAll(),
+      onTogglePin: (id, next) => void this.throwController?.togglePin(id, next),
+    });
+    this.throwController = new ThrowController({
+      getLead: () => this.leadMascot(),
+      tray: this.tray,
+      reducedMotion: () => resolveReducedMotion(this.settings),
+      persistence: this.persistence,
+    });
+    this.picker = new ElementPicker({
+      layer: this.overlay.layer,
+      styleRoot: this.overlay.shadowRoot,
+    });
+    // T7 default: on analyze-select the mascot leaps onto the element and sits; on throw-select it
+    // routes to the throw controller. T8 ADDS its own analyze subscriber (kick off the AI request)
+    // via `momoContext.picker.onSelect(...)` — it does not replace this line.
+    this.picker.onSelect((el, ctx) => {
+      if (ctx.mode === 'throw') {
+        this.throwController?.throwElement(el);
+        return;
+      }
+      this.leadMascot()?.jumpTo(el, 'sit');
+    });
+
+    // Re-apply persistent per-site removals on revisit (SPEC §9: hidden silently, restorable).
+    void this.reapplyRemovals();
+
+    // Publish the live seam for T8.
+    momoContext.overlay = this.overlay;
+    momoContext.lead = this.leadMascot();
+    momoContext.picker = this.picker;
+    momoContext.throwController = this.throwController;
+
     this.mounted = true;
     this.loadedCharacterId = this.settings.characterId;
     this.loadedCount = count;
   }
 
+  private async reapplyRemovals(): Promise<void> {
+    try {
+      const res = await sendToSw({ type: 'REMOVALS_GET', origin: this.origin });
+      if (res?.ok && res.type === 'REMOVALS' && res.rules.length) {
+        this.throwController?.reconcile(res.rules);
+      }
+    } catch {
+      /* SW unavailable — removals just don't re-apply this load */
+    }
+  }
+
   private teardown(): void {
     this.loop?.stop();
+    this.picker?.dispose();
+    this.throwController?.dispose(); // restore thrown elements → leave the host page pristine
+    this.tray?.dispose();
     for (const m of this.mascots) m.dispose();
     this.mascots = [];
     this.tracking?.detach();
@@ -143,7 +253,14 @@ class MomoController {
     this.loop = null;
     this.tracking = null;
     this.overlay = null;
+    this.picker = null;
+    this.throwController = null;
+    this.tray = null;
     this.mounted = false;
+    momoContext.overlay = null;
+    momoContext.lead = null;
+    momoContext.picker = null;
+    momoContext.throwController = null;
   }
 
   private readonly onEngineError = (e: unknown): void => {
@@ -162,6 +279,29 @@ class MomoController {
   ): void => {
     if (area !== 'local') return;
     if (changes[STORAGE_KEYS.settings] || changes[STORAGE_KEYS.sites]) void this.reconcile();
+    // Live-sync persistent removals (popup pin/unpin + "Restore all" via REMOVALS_CLEAR — SPEC §9).
+    if (changes[STORAGE_KEYS.removals] && this.mounted) {
+      const parsed = RemovalsMapSchema.safeParse(changes[STORAGE_KEYS.removals].newValue ?? {});
+      const rules: RemovalRule[] = parsed.success ? (parsed.data[this.origin] ?? []) : [];
+      this.throwController?.reconcile(rules);
+    }
+  };
+
+  /**
+   * SW/popup → CS pushes. PICKER_ACTIVATE (SwPush) arms the picker. MOMO_RESTORE_ALL is the
+   * popup's restore-all ping (T9 — outside the §5 union; it also sends REMOVALS_CLEAR to clear
+   * persistent rules, so this restores the live tray without re-touching storage).
+   */
+  private readonly onRuntimeMessage = (msg: unknown): void => {
+    if (isRestoreAll(msg)) {
+      this.throwController?.restoreAll(/* persist */ false);
+      return;
+    }
+    const parsed = SwPushSchema.safeParse(msg);
+    if (!parsed.success) return;
+    if (parsed.data.type === 'PICKER_ACTIVATE') {
+      this.picker?.activate({ mode: 'analyze', source: parsed.data.source });
+    }
   };
 
   private readonly onReducedMotionChange = (): void => {
