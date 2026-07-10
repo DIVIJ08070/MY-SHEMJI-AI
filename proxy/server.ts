@@ -45,8 +45,12 @@ function readBody(
       size += c.length;
       if (size > maxBytes) {
         aborted = true;
+        // BUG-004: do NOT destroy the socket here. Destroying it in the same tick we resolve
+        // tears the connection down before the caller can flush the 413 envelope (sendError
+        // runs a microtask later). Just stop consuming the still-arriving body and hand back
+        // { tooLarge:true }; the caller flushes the 413, THEN tears the request down.
+        req.pause();
         resolveBody({ tooLarge: true, text: '' });
-        req.destroy();
         return;
       }
       chunks.push(c);
@@ -120,7 +124,15 @@ async function handle(req: IncomingMessage, res: ServerResponse, config: ProxyCo
       }
       const body = await readBody(req, config.maxBodyBytes);
       if (body.tooLarge) {
-        sendError(res, 'PAYLOAD_TOO_LARGE', 'Request body exceeds the size limit.', cors);
+        // BUG-004: flush the 413 envelope FIRST, then tear the request down. `Connection: close`
+        // makes the server close the socket after the response is sent (the client is still
+        // uploading); destroying the request only AFTER the response has flushed ('finish')
+        // discards the unread body without racing the 413 to the client.
+        res.on('finish', () => req.destroy());
+        sendError(res, 'PAYLOAD_TOO_LARGE', 'Request body exceeds the size limit.', {
+          ...cors,
+          Connection: 'close',
+        });
         return;
       }
       let json: unknown;
