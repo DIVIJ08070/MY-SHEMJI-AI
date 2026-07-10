@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Momo demo page — a self-contained fixture for QA: paragraphs, a data table, an SVG chart with readable labels, a canvas/image chart with no readable data (vision stub), a fixed nav (guard), and a throwable ad."
+    />
+    <title>Momo Demo Page — Acme Analytics</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --ink: #1b1b1f;
+        --muted: #5b5b66;
+        --line: #e2e2ea;
+        --accent: #7a5cff;
+        --bg: #ffffff;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        font: 16px/1.6 system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+        color: var(--ink);
+        background: var(--bg);
+        /* leave room for the fixed nav */
+        padding-top: 60px;
+      }
+      /* ── position:fixed critical nav (exercises the never-throw guard, SPEC §9) ── */
+      #site-nav {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 56px;
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        padding: 0 24px;
+        background: #14141a;
+        color: #fff;
+        z-index: 1000;
+        box-shadow: 0 1px 0 rgba(0, 0, 0, 0.2);
+      }
+      #site-nav .brand {
+        font-weight: 700;
+        letter-spacing: 0.02em;
+      }
+      #site-nav a {
+        color: #cfcfe6;
+        text-decoration: none;
+        font-size: 14px;
+      }
+      main {
+        max-width: 860px;
+        margin: 0 auto;
+        padding: 24px 24px 120px;
+      }
+      h1 {
+        font-size: 32px;
+        margin: 8px 0 4px;
+      }
+      h2 {
+        font-size: 22px;
+        margin: 36px 0 8px;
+        border-bottom: 1px solid var(--line);
+        padding-bottom: 6px;
+      }
+      p {
+        margin: 12px 0;
+      }
+      .lede {
+        color: var(--muted);
+        font-size: 18px;
+      }
+      figure {
+        margin: 20px 0;
+      }
+      figcaption {
+        color: var(--muted);
+        font-size: 13px;
+        margin-top: 6px;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        margin: 12px 0;
+        font-size: 15px;
+      }
+      caption {
+        text-align: left;
+        font-weight: 600;
+        margin-bottom: 8px;
+      }
+      th,
+      td {
+        border: 1px solid var(--line);
+        padding: 8px 10px;
+        text-align: right;
+      }
+      th:first-child,
+      td:first-child {
+        text-align: left;
+      }
+      thead th {
+        background: #f3f2fb;
+      }
+      /* ── throwable ad-like block (SPEC §9/§13) ── */
+      #ad-banner {
+        margin: 28px 0;
+        border: 2px dashed #d9a400;
+        background: #fff8e1;
+        border-radius: 10px;
+        padding: 18px 20px;
+        text-align: center;
+      }
+      #ad-banner .ad {
+        display: inline-block;
+      }
+      #ad-banner .ad strong {
+        font-size: 18px;
+        color: #a56a00;
+      }
+      .chart-img {
+        display: block;
+        width: 320px;
+        max-width: 100%;
+        height: 180px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: #f7f7fb;
+      }
+      canvas#sales-canvas {
+        display: block;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: #fbfbff;
+        max-width: 100%;
+      }
+      footer {
+        max-width: 860px;
+        margin: 0 auto;
+        padding: 24px;
+        color: var(--muted);
+        font-size: 13px;
+        border-top: 1px solid var(--line);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --ink: #ececf2;
+          --muted: #a2a2b4;
+          --line: #33333f;
+          --bg: #101014;
+        }
+        thead th {
+          background: #22222c;
+        }
+        #ad-banner {
+          background: #2a2410;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Fixed critical nav: Momo's guard list must REFUSE to throw this. -->
+    <nav id="site-nav" role="navigation" aria-label="Primary">
+      <span class="brand">Acme Analytics</span>
+      <a href="#overview">Overview</a>
+      <a href="#revenue">Revenue</a>
+      <a href="#regions">Regions</a>
+      <a href="#traffic">Traffic</a>
+    </nav>
+
+    <main>
+      <h1 id="overview">Quarterly Business Review — Q3</h1>
+      <p class="lede">
+        A self-contained page for exercising Momo end-to-end: roam and drag the mascot, pick and
+        analyze the elements below, and throw the ad away (then bring it back). No live site and
+        no network are required.
+      </p>
+
+      <p>
+        Revenue growth reaccelerated in the third quarter, driven mainly by expansion in the
+        enterprise segment and a healthier mix of annual contracts. Gross margin held steady while
+        operating expenses grew more slowly than revenue, improving operating leverage for the
+        second consecutive quarter.
+      </p>
+      <p>
+        The paragraphs, table, and charts here cover every extraction path in the picker: plain
+        text, a data table that becomes CSV, an SVG chart whose labels are readable, and an image
+        chart with no machine-readable data that should trigger the graceful vision stub.
+      </p>
+
+      <!-- Throwable ad-like block (guard ALLOWS this; throw hides via visibility, never deletes). -->
+      <div id="ad-banner">
+        <div class="ad" role="complementary" aria-label="Advertisement">
+          <strong>🔥 MEGA SALE — 70% OFF EVERYTHING! 🔥</strong>
+          <div>Limited time only. Click now before it's gone!</div>
+        </div>
+      </div>
+
+      <h2 id="revenue">Revenue by quarter</h2>
+      <p>
+        Quarterly revenue climbed from $8.2M in Q1 to $11.4M in Q3, an 18% quarter-over-quarter
+        increase in the latest period.
+      </p>
+
+      <!-- SVG chart WITH readable <text> labels: extraction should read the values (no stub). -->
+      <figure>
+        <svg
+          id="revenue-svg"
+          width="480"
+          height="240"
+          viewBox="0 0 480 240"
+          role="img"
+          aria-label="Bar chart of quarterly revenue: Q1 8.2, Q2 9.6, Q3 11.4 million dollars"
+        >
+          <rect x="0" y="0" width="480" height="240" fill="transparent" />
+          <g font-family="system-ui, sans-serif" font-size="13">
+            <rect x="60" y="120" width="80" height="90" fill="#7a5cff" />
+            <text x="100" y="228" text-anchor="middle">Q1</text>
+            <text x="100" y="112" text-anchor="middle">8.2</text>
+
+            <rect x="200" y="95" width="80" height="115" fill="#7a5cff" />
+            <text x="240" y="228" text-anchor="middle">Q2</text>
+            <text x="240" y="87" text-anchor="middle">9.6</text>
+
+            <rect x="340" y="60" width="80" height="150" fill="#7a5cff" />
+            <text x="380" y="228" text-anchor="middle">Q3</text>
+            <text x="380" y="52" text-anchor="middle">11.4</text>
+          </g>
+          <text x="240" y="20" text-anchor="middle" font-size="14" font-weight="700">
+            Revenue ($M) by quarter
+          </text>
+        </svg>
+        <figcaption>Figure 1 — Revenue by quarter (SVG with readable labels).</figcaption>
+      </figure>
+
+      <h2 id="regions">Metrics by region</h2>
+      <p>The table below is a data table; the picker should convert it to CSV.</p>
+
+      <!-- Data table: extraction should produce CSV. -->
+      <table id="metrics-table">
+        <caption>
+          Regional performance, Q3
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Region</th>
+            <th scope="col">Revenue ($M)</th>
+            <th scope="col">Customers</th>
+            <th scope="col">Growth</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>North America</td>
+            <td>5.9</td>
+            <td>1,240</td>
+            <td>+12%</td>
+          </tr>
+          <tr>
+            <td>Europe</td>
+            <td>3.1</td>
+            <td>860</td>
+            <td>+21%</td>
+          </tr>
+          <tr>
+            <td>Asia-Pacific</td>
+            <td>2.0</td>
+            <td>540</td>
+            <td>+34%</td>
+          </tr>
+          <tr>
+            <td>Latin America</td>
+            <td>0.4</td>
+            <td>120</td>
+            <td>+9%</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h2 id="traffic">Traffic mix</h2>
+      <p>
+        The two visuals below have <em>no machine-readable data</em>: a &lt;canvas&gt; drawn with
+        script (no text nodes) and an &lt;img&gt; with no descriptive alt. Analyzing either should
+        gracefully fall back to the vision stub rather than fabricating numbers.
+      </p>
+
+      <figure>
+        <!-- Canvas chart: pixels only, no <text>/aria/data-* → kind:"chart", visionStub:true. -->
+        <canvas id="sales-canvas" width="360" height="180"></canvas>
+        <figcaption>Figure 2 — Traffic sources (canvas; no readable data → vision stub).</figcaption>
+      </figure>
+
+      <figure>
+        <!-- Image chart with NO alt text (data URI, self-contained) → kind:"image", visionStub:true. -->
+        <img
+          id="chart-img"
+          class="chart-img"
+          src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMjAiIGhlaWdodD0iMTgwIj48cmVjdCB3aWR0aD0iMzIwIiBoZWlnaHQ9IjE4MCIgZmlsbD0iI2VlZWNmOSIvPjxwb2x5bGluZSBwb2ludHM9IjEwLDE1MCA3MCwxMTAgMTMwLDEyMCAxOTAsNjAgMjUwLDgwIDMxMCwzMCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjN2E1Y2ZmIiBzdHJva2Utd2lkdGg9IjQiLz48L3N2Zz4="
+        />
+        <figcaption>Figure 3 — Growth trend (image only; no alt → vision stub).</figcaption>
+      </figure>
+
+      <h2>Notes</h2>
+      <p>
+        A descriptive image (with alt text) is included below so extraction has an accessible
+        signal to read when one exists.
+      </p>
+      <figure>
+        <img
+          class="chart-img"
+          alt="Line chart showing steady month-over-month growth in active users from January to September."
+          src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMjAiIGhlaWdodD0iMTgwIj48cmVjdCB3aWR0aD0iMzIwIiBoZWlnaHQ9IjE4MCIgZmlsbD0iI2Y3ZjdmYiIvPjxwb2x5bGluZSBwb2ludHM9IjEwLDE2MCA1MCwxNDAgOTAsMTQ1IDEzMCwxMDAgMTcwLDkwIDIxMCw2MCAyNTAsNTUgMjkwLDMwIiBmaWxsPSJub25lIiBzdHJva2U9IiMxZTlmNTUiIHN0cm9rZS13aWR0aD0iNCIvPjwvc3ZnPg=="
+        />
+        <figcaption>Figure 4 — Active users (image with descriptive alt).</figcaption>
+      </figure>
+    </main>
+
+    <footer>
+      Momo demo fixture · generated content, no real company · safe to load offline.
+    </footer>
+
+    <script>
+      // Draw the canvas chart with pixels only — deliberately no text nodes / aria / data-* so
+      // the picker's extraction has nothing machine-readable and must use the vision stub.
+      (function drawSalesCanvas() {
+        var c = document.getElementById('sales-canvas');
+        if (!c || !c.getContext) return;
+        var ctx = c.getContext('2d');
+        var bars = [90, 130, 70, 150, 110];
+        var colors = ['#7a5cff', '#1e9f55', '#ff7a59', '#ffb020', '#3aa0ff'];
+        var w = 56;
+        var gap = 16;
+        var baseY = 160;
+        for (var i = 0; i < bars.length; i++) {
+          ctx.fillStyle = colors[i];
+          var x = 20 + i * (w + gap);
+          ctx.fillRect(x, baseY - bars[i], w, bars[i]);
+        }
+      })();
+    </script>
+  </body>
+</html>

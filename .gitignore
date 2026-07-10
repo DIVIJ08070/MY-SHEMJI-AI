@@ -1,0 +1,20 @@
+node_modules/
+dist/
+.env
+.env.local
+
+# test / build artifacts
+coverage/
+playwright-report/
+test-results/
+.vite/
+
+# logs & os cruft
+*.log
+npm-debug.log*
+.DS_Store
+
+# NOTE: committed on purpose (do NOT ignore):
+#   - package-lock.json         (reproducible installs)
+#   - characters/**/frames/*.png (generated Momo art is committed — SPEC §7)
+#   - test/fixtures/demo-page.html

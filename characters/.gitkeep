@@ -1,0 +1,4 @@
+# Sprite packs (DATA — drop-in, no code change) live here.
+# T4 adds characters/index.json (["momo"]) and characters/momo/ (character.json +
+# generate.mjs + committed frames/0001.png … 0046.png). Kept so the folder + the manifest's
+# web_accessible_resources ("characters/*") resolve before T4 lands.

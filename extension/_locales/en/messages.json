@@ -1,0 +1,10 @@
+{
+  "extName": {
+    "message": "Momo — AI Shimeji",
+    "description": "Extension name."
+  },
+  "extDescription": {
+    "message": "An AI mascot that roams your page, chats, explains elements, and throws away the junk.",
+    "description": "Extension description."
+  }
+}
