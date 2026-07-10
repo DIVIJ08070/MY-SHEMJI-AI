@@ -42,7 +42,11 @@ export default defineManifest({
   host_permissions: ['http://127.0.0.1/*', 'http://localhost/*'],
   web_accessible_resources: [
     {
-      resources: ['characters/*'],
+      // Emit + expose pack DATA only (index registry, each pack's manifest + numbered PNG
+      // frames), so @crxjs recurses into `characters/<id>/` while build-time tooling like
+      // `generate.mjs` never ships. Generic globs keep the drop-in rule (new pack = folder +
+      // one line in index.json, zero code change — SPEC §7).
+      resources: ['characters/*.json', 'characters/*/character.json', 'characters/*/frames/*'],
       matches: ['http://*/*', 'https://*/*'],
     },
   ],

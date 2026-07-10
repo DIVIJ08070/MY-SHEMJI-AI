@@ -1,0 +1,28 @@
+{
+  "id": "momo",
+  "name": "Momo",
+  "version": "1.0.0",
+  "author": "Momo team — original art",
+  "license": "Original / CC-BY-4.0",
+  "frameSize": { "width": 128, "height": 128 },
+  "anchor": { "x": 64, "y": 120 },
+  "frameDir": "frames",
+  "frameCount": 46,
+  "defaultFps": 12,
+  "persona": "You are Momo, a playful peach cat-blob. Keep replies short, warm, a little cheeky. ≤3 sentences.",
+  "actions": {
+    "stand": { "frames": [1, 2], "fps": 2, "loop": true },
+    "walk": { "frames": [3, 4, 5, 6, 7, 8, 9, 10], "fps": 12, "loop": true },
+    "climb": { "frames": [11, 12, 13, 14], "fps": 10, "loop": true },
+    "sit": { "frames": [15, 16], "fps": 2, "loop": true },
+    "fall": { "frames": [17, 18], "fps": 8, "loop": true },
+    "drag": { "frames": [19, 20], "fps": 6, "loop": true },
+    "grab": { "frames": [21, 22, 23], "fps": 12, "loop": false },
+    "throw": { "frames": [24, 25, 26], "fps": 12, "loop": false },
+    "sleep": { "frames": [27, 28, 29, 30], "fps": 3, "loop": true },
+    "thinking": { "frames": [31, 32, 33, 34], "fps": 8, "loop": true, "aiPose": true, "fallback": "sit" },
+    "analyzing": { "frames": [35, 36, 37, 38], "fps": 8, "loop": true, "aiPose": true, "fallback": "sit" },
+    "talking": { "frames": [39, 40, 41, 42], "fps": 10, "loop": true, "aiPose": true, "fallback": "stand" },
+    "celebrating": { "frames": [43, 44, 45, 46], "fps": 12, "loop": false, "aiPose": true, "fallback": "stand" }
+  }
+}
