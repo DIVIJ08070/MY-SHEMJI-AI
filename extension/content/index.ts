@@ -34,6 +34,7 @@ import { EngineLoop } from './engine/loop';
 import { ElementPicker } from './picker/picker';
 import { RestoreTray } from './throw/restore-tray';
 import { ThrowController, type RemovalPersistence } from './throw/throw';
+import { AiUiController } from './ui/ai-ui';
 
 const MAX_ENGINE_ERRORS = 6;
 
@@ -117,6 +118,7 @@ class MomoController {
   private picker: ElementPicker | null = null;
   private tray: RestoreTray | null = null;
   private throwController: ThrowController | null = null;
+  private aiUi: AiUiController | null = null;
   private settings: Settings = DEFAULT_SETTINGS;
   private mounted = false;
   private loadedCharacterId = '';
@@ -216,6 +218,26 @@ class MomoController {
       this.leadMascot()?.jumpTo(el, 'sit');
     });
 
+    // ── AI features UI (T8): chat window + analyze insight bubble + verdicts + summarize ─────────
+    // Renders Preact panels into the closed shadow root and drives them off the reused seams: the
+    // lead mascot's single-click opens chat; the picker's analyze-select opens the insight bubble;
+    // the "Throw it away" verdict calls the T7 throw controller; "Summarize" leaps the mascot up top.
+    this.aiUi = new AiUiController({
+      overlay: this.overlay,
+      getLead: () => this.leadMascot(),
+      throwController: this.throwController,
+      persona: character.manifest.persona,
+      reducedMotion: () => resolveReducedMotion(this.settings),
+    });
+    // Single-click the lead mascot → open chat (T6 `mascot.onClick`; drag/throw are unaffected).
+    const lead = this.leadMascot();
+    if (lead) lead.onClick = () => this.aiUi?.openChat();
+    // Analyze: T8 ADDS its own subscriber (analyze mode only) — T7's default onSelect above already
+    // made the mascot leap onto the element and sit; this one kicks off the AI request + bubble.
+    this.picker.onSelect((el, ctx) => {
+      if (ctx.mode === 'analyze') this.aiUi?.startAnalyze(el);
+    });
+
     // Re-apply persistent per-site removals on revisit (SPEC §9: hidden silently, restorable).
     void this.reapplyRemovals();
 
@@ -243,6 +265,7 @@ class MomoController {
 
   private teardown(): void {
     this.loop?.stop();
+    this.aiUi?.dispose(); // unmount the Preact panels (cancels any in-flight AI stream)
     this.picker?.dispose();
     this.throwController?.dispose(); // restore thrown elements → leave the host page pristine
     this.tray?.dispose();
@@ -256,6 +279,7 @@ class MomoController {
     this.picker = null;
     this.throwController = null;
     this.tray = null;
+    this.aiUi = null;
     this.mounted = false;
     momoContext.overlay = null;
     momoContext.lead = null;
