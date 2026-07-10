@@ -35,6 +35,9 @@ import { ElementPicker } from './picker/picker';
 import { RestoreTray } from './throw/restore-tray';
 import { ThrowController, type RemovalPersistence } from './throw/throw';
 import { AiUiController } from './ui/ai-ui';
+import { mountCoachmarks, type CoachmarksHandle } from './ui/Coachmarks';
+import { mountDegradedBubble, type DegradedBubbleHandle } from './ui/DegradedBubble';
+import type { Rect } from './ui/anchor';
 
 const MAX_ENGINE_ERRORS = 6;
 
@@ -119,6 +122,8 @@ class MomoController {
   private tray: RestoreTray | null = null;
   private throwController: ThrowController | null = null;
   private aiUi: AiUiController | null = null;
+  private coach: CoachmarksHandle | null = null;
+  private degradedHandle: DegradedBubbleHandle | null = null;
   private settings: Settings = DEFAULT_SETTINGS;
   private mounted = false;
   private loadedCharacterId = '';
@@ -247,9 +252,41 @@ class MomoController {
     momoContext.picker = this.picker;
     momoContext.throwController = this.throwController;
 
+    // ── First-run onboarding (T10, SPEC §10a.7 / FR-F2) ─────────────────────────
+    // The mascot teaches its three superpowers (chat / analyze / throw) exactly once. Gated on the
+    // persisted `onboardingDone` flag; on completion/skip we persist it through the SW so it never
+    // shows again. It's a focus-trapped first-run modal (the ONE intentional trap; the mascot never
+    // traps focus otherwise) with Esc / click-out = Skip.
+    if (!this.settings.onboardingDone) {
+      this.coach = mountCoachmarks({
+        layer: this.overlay.layer,
+        styleRoot: this.overlay.shadowRoot,
+        getMascotRect: () => this.mascotRect(),
+        reduced: resolveReducedMotion(this.settings),
+        onDone: () => {
+          this.coach = null;
+          this.settings = { ...this.settings, onboardingDone: true };
+          void sendToSw({ type: 'SETTINGS_SET', patch: { onboardingDone: true } });
+        },
+      });
+    }
+
     this.mounted = true;
     this.loadedCharacterId = this.settings.characterId;
     this.loadedCount = count;
+  }
+
+  /** Viewport rect of the lead mascot for the coach-mark spotlight (falls back before placement). */
+  private mascotRect(): Rect {
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const scale = SIZE_SCALE[this.settings.size];
+    const box = 128 * scale;
+    const lead = this.leadMascot();
+    if (!lead || lead.fy <= 0) {
+      return { left: vw / 2 - box / 2, top: vh - box - 24, width: box, height: box };
+    }
+    return { left: lead.fx - 64 * scale, top: lead.fy - 120 * scale, width: box, height: box };
   }
 
   private async reapplyRemovals(): Promise<void> {
@@ -265,6 +302,8 @@ class MomoController {
 
   private teardown(): void {
     this.loop?.stop();
+    this.coach?.dispose(); // close the first-run tour if it's still open
+    this.coach = null;
     this.aiUi?.dispose(); // unmount the Preact panels (cancels any in-flight AI stream)
     this.picker?.dispose();
     this.throwController?.dispose(); // restore thrown elements → leave the host page pristine
@@ -291,11 +330,34 @@ class MomoController {
     this.errorCount++;
     console.warn(`[momo] engine error (${this.errorCount}/${MAX_ENGINE_ERRORS})`, e);
     if (this.errorCount >= MAX_ENGINE_ERRORS) {
-      // Auto-disable: leave the host page pristine (SPEC §8 reliability). T10 adds the apology bubble.
+      // Never break the host page (SPEC §3/§8): tear the overlay down so the page is left pristine,
+      // then show the standalone apology bubble (T10, DESIGN §5.9 host-page-conflict variant) with a
+      // "Re-enable" action. The bubble lives in its OWN tiny closed-shadow host, so it survives the
+      // engine teardown.
       this.disposed = true;
       this.teardown();
+      this.showConflictApology();
     }
   };
+
+  /** The host-page-conflict auto-disable apology (SPEC §3/§8, DESIGN §5.9). */
+  private showConflictApology(): void {
+    this.degradedHandle?.dispose();
+    this.degradedHandle = mountDegradedBubble('conflict', {
+      reduced: resolveReducedMotion(this.settings),
+      onAction: () => {
+        // Re-enable: give the page another chance (reset the error budget + remount).
+        this.degradedHandle?.dispose();
+        this.degradedHandle = null;
+        this.disposed = false;
+        this.errorCount = 0;
+        void this.mount();
+      },
+      onClose: () => {
+        this.degradedHandle = null;
+      },
+    });
+  }
 
   private readonly onStorageChanged = (
     changes: Record<string, chrome.storage.StorageChange>,

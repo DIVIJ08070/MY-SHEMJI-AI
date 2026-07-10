@@ -20,8 +20,9 @@ const AI_CSS = `
   --momo-warning:#8A5300; --momo-warning-fill:#E7A130; --momo-warning-weak:#FBF0DA;
   --momo-danger:#B7281F; --momo-danger-weak:#FCE7E6;
   --momo-focus:#2563EB;
+  --momo-scrim:rgba(16,20,30,.45);
   --shadow-xl:0 16px 48px rgba(16,20,30,.24), 0 6px 12px rgba(16,20,30,.12);
-  --dur-fast:120ms; --dur-enter:220ms; --ease-out:cubic-bezier(.2,.8,.2,1);
+  --dur-fast:120ms; --dur-enter:220ms; --dur-coach:300ms; --ease-out:cubic-bezier(.2,.8,.2,1);
   --hairline: transparent;
 
   position:absolute; inset:0; pointer-events:none; z-index:var(--z-panel,30);
@@ -39,6 +40,7 @@ const AI_CSS = `
     --momo-warning:#F0B24A; --momo-warning-fill:#E7A130; --momo-warning-weak:#2C2413;
     --momo-danger:#FF6B62; --momo-danger-weak:#2E1917;
     --momo-focus:#7AA2FF;
+    --momo-scrim:rgba(6,8,12,.60);
     --shadow-xl:0 16px 48px rgba(0,0,0,.55), 0 6px 12px rgba(0,0,0,.4);
     --hairline: rgba(255,255,255,.06);
   }
@@ -251,6 +253,84 @@ const AI_CSS = `
 .momo-ai-root[data-reduced="true"] .momo-typing span,
 .momo-ai-root[data-reduced="true"] .momo-spinner { animation:none; }
 .momo-ai-root[data-reduced="true"] .momo-chat__list { scroll-behavior:auto; }
+
+/* ── Standalone degraded / apology bubble (T10, DESIGN §5.9) ────────────────── */
+/* One component, variant by reason: a docked speech bubble with a 4px left accent bar
+   (colour by severity) + leading icon + title + body + optional action + close. Used
+   standalone for the host-page-conflict auto-disable apology (never break the host page). */
+.momo-degraded-dock {
+  position:fixed; left:0; right:0; bottom:16px; z-index:var(--z-panel,30);
+  display:flex; justify-content:center; pointer-events:none; padding:0 12px;
+}
+.momo-degraded-bubble {
+  pointer-events:auto; width:min(300px, 100vw - 24px);
+  background:var(--momo-surface); color:var(--momo-text);
+  border-radius:18px; box-shadow:var(--shadow-xl); border:1px solid var(--hairline);
+  border-left:4px solid var(--momo-warning-fill);
+  padding:14px 16px; display:flex; gap:10px; align-items:flex-start;
+  animation:momo-enter var(--dur-enter) var(--ease-out);
+}
+.momo-degraded-bubble--privacy { border-left-color:var(--momo-text-secondary); }
+.momo-degraded-bubble--conflict { border-left-color:var(--momo-danger); }
+.momo-degraded-bubble__icon { flex:none; width:24px; height:24px; color:var(--momo-warning-fill); margin-top:1px; }
+.momo-degraded-bubble--privacy .momo-degraded-bubble__icon { color:var(--momo-text-secondary); }
+.momo-degraded-bubble--conflict .momo-degraded-bubble__icon { color:var(--momo-danger); }
+.momo-degraded-bubble__icon svg { width:24px; height:24px; }
+.momo-degraded-bubble__body { flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:4px; }
+.momo-degraded-bubble__title { font-size:14px; line-height:20px; font-weight:600; }
+.momo-degraded-bubble__text { font-size:12px; line-height:16px; color:var(--momo-text-secondary); }
+.momo-degraded-bubble__actions { display:flex; gap:8px; margin-top:8px; flex-wrap:wrap; }
+.momo-degraded-bubble__actions .momo-btn { min-height:36px; padding:0 12px; font-size:13px; }
+.momo-degraded-bubble__close { flex:none; margin:-4px -4px 0 0; }
+
+/* ── Onboarding coach-marks (T10, DESIGN §5.10) ─────────────────────────────── */
+/* First-run 3-step tour (chat / analyze / throw). Scrim via the spotlight's outward
+   box-shadow (cut-out around the mascot); a catcher captures click-out = Skip; the card
+   is a focus-trapped modal. Top layer (z-coach). */
+.momo-coach-root { position:absolute; inset:0; pointer-events:none; z-index:var(--z-coach,50); }
+.momo-coach-catcher { position:fixed; inset:0; pointer-events:auto; background:transparent; z-index:var(--z-coach,50); border:0; margin:0; padding:0; }
+.momo-coach-spotlight {
+  position:fixed; border-radius:14px; pointer-events:none;
+  box-shadow:0 0 0 9999px var(--momo-scrim); outline:2px solid var(--momo-accent); outline-offset:2px;
+  z-index:calc(var(--z-coach,50) + 1);
+  animation:momo-coach-pulse 1.5s ease-in-out infinite;
+}
+@keyframes momo-coach-pulse {
+  0%,100% { outline-color:var(--momo-accent); }
+  50% { outline-color:color-mix(in srgb, var(--momo-accent) 40%, transparent); }
+}
+.momo-coach-card {
+  position:fixed; pointer-events:auto; z-index:calc(var(--z-coach,50) + 2);
+  width:min(320px, 100vw - 32px);
+  background:var(--momo-surface); color:var(--momo-text);
+  border-radius:14px; box-shadow:var(--shadow-xl); border:1px solid var(--hairline);
+  padding:16px 20px; display:flex; flex-direction:column; gap:12px;
+  animation:momo-enter var(--dur-coach) var(--ease-out);
+}
+.momo-coach-card__head { display:flex; align-items:center; gap:8px; }
+.momo-coach-badge {
+  font-size:11px; line-height:14px; font-weight:600; letter-spacing:.02em;
+  background:var(--momo-accent-weak); color:var(--momo-primary);
+  border-radius:999px; padding:2px 8px;
+}
+@media (prefers-color-scheme: dark) { .momo-coach-badge { color:var(--momo-accent); } }
+.momo-coach-card__title { font-size:16px; line-height:22px; font-weight:600; display:inline-flex; align-items:center; gap:6px; }
+.momo-coach-card__title svg { width:18px; height:18px; color:var(--momo-accent); flex:none; }
+.momo-coach-card__body { font-size:14px; line-height:20px; color:var(--momo-text); margin:0; }
+.momo-coach-card__body strong { font-weight:600; }
+.momo-coach-card__foot { display:flex; align-items:center; gap:12px; }
+.momo-coach-dots { display:inline-flex; gap:6px; align-items:center; }
+.momo-coach-dot { width:7px; height:7px; border-radius:50%; background:var(--momo-border-strong); }
+.momo-coach-dot--on { background:var(--momo-accent); }
+
+/* Reduced-motion / calm (DESIGN §8): opacity-only entrances, static spotlight ring. */
+@media (prefers-reduced-motion: reduce) {
+  .momo-coach-spotlight { animation:none; }
+  .momo-coach-card, .momo-degraded-bubble { animation:none; }
+}
+.momo-ai-root[data-reduced="true"] .momo-coach-spotlight { animation:none; }
+.momo-ai-root[data-reduced="true"] .momo-coach-card,
+.momo-ai-root[data-reduced="true"] .momo-degraded-bubble { animation:none; }
 `;
 
 /** Inject the AI-UI stylesheet into the shadow root exactly once. */
